@@ -1,0 +1,55 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav class="sidenav" [mode]="sidenavMode()" [opened]="sidenavOpened()">
+    <div class="brand">
+      <mat-icon class="brand-icon">storefront</mat-icon>
+      <div>
+        <div class="brand-title">Gestión Comercial</div>
+        <div class="brand-sub">demo · Angular + Material</div>
+      </div>
+    </div>
+
+    <mat-nav-list>
+      @for (item of nav; track item.path) {
+        <a
+          mat-list-item
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          (click)="onNav()"
+        >
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+
+    <div class="sidenav-footer">
+      Datos de demostración<br />
+      persistidos en localStorage
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="toolbar">
+      @if (isHandset()) {
+        <button mat-icon-button (click)="sidenavOpened.set(!sidenavOpened())" aria-label="Menú">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+      <span class="toolbar-title">Gestión Comercial</span>
+      <span class="spacer"></span>
+      <a
+        mat-stroked-button
+        href="https://github.com/faguilarc/angular-inventory-commerce"
+        target="_blank"
+        rel="noopener"
+      >
+        <mat-icon>code</mat-icon>
+        Código fuente
+      </a>
+    </mat-toolbar>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

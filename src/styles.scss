@@ -1,0 +1,196 @@
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: #f2f5f9;
+  color: #2c3e50;
+}
+
+// ── Estructura común de páginas ──────────────────────────────────────────
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+
+  h1 {
+    font-size: 22px;
+    margin: 0;
+    color: #1a2636;
+    flex: 1;
+    min-width: 140px;
+  }
+}
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(16, 32, 52, 0.08);
+  padding: 16px;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: #1a2636;
+}
+
+.empty {
+  color: #6b8599;
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+.sku {
+  color: #8a9bab;
+  font-size: 12px;
+}
+
+// ── KPIs ─────────────────────────────────────────────────────────────────
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.kpi {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(16, 32, 52, 0.08);
+
+  mat-icon {
+    font-size: 34px;
+    width: 34px;
+    height: 34px;
+    color: #2980b9;
+  }
+
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1a2636;
+    line-height: 1.1;
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: #6b8599;
+  }
+}
+
+// ── Tablas ───────────────────────────────────────────────────────────────
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(16, 32, 52, 0.08);
+
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    background: #eef3f8;
+    color: #1a3352;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 12px;
+    border-top: 1px solid #eef1f5;
+    vertical-align: middle;
+  }
+
+  tbody tr:hover td {
+    background: #f7fafc;
+  }
+
+  td.num,
+  th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  td.actions,
+  th.actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+// ── Chips de estado ──────────────────────────────────────────────────────
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+
+  &.ok { background: #e2f3e9; color: #1e7d3c; }
+  &.warn { background: #fdf1dd; color: #b26a00; }
+  &.bad { background: #fbe4e4; color: #c62828; }
+  &.info { background: #e3f0fa; color: #2980b9; }
+  &.neutral { background: #eef1f5; color: #5c7386; }
+}
+
+.low {
+  color: #c62828;
+  font-weight: 700;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.warn-icon {
+  color: #e5a000;
+}
+
+// ── Diálogos ─────────────────────────────────────────────────────────────
+.dlg-error {
+  color: #c62828;
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.dlg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 300px;
+
+  mat-form-field {
+    width: 100%;
+  }
+}

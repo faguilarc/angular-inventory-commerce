@@ -1,0 +1,345 @@
+import { Injectable, computed, signal } from '@angular/core';
+
+// ── Modelos ──────────────────────────────────────────────────────────────
+export interface Warehouse { id: number; name: string; location: string; }
+export interface Product { id: number; sku: string; name: string; category: string; price: number; cost: number; minStock: number; }
+export interface StockRow { productId: number; warehouseId: number; qty: number; }
+export interface Movement {
+  id: number;
+  date: string;
+  type: 'IN' | 'OUT' | 'TRANSFER';
+  productId: number;
+  qty: number;
+  fromWarehouseId?: number;
+  toWarehouseId?: number;
+  note?: string;
+}
+export type OrderStatus = 'NUEVO' | 'PAGADO' | 'ENVIADO' | 'ENTREGADO';
+export interface OrderItem { productId: number; qty: number; price: number; }
+export interface Order {
+  id: number;
+  date: string;
+  customer: string;
+  warehouseId: number;
+  items: OrderItem[];
+  total: number;
+  status: OrderStatus;
+}
+
+export interface CartItem { productId: number; qty: number; }
+
+export const CATEGORIES = ['MATERIALES', 'ELÉCTRICO', 'HERRAMIENTAS', 'FERRETERÍA', 'ILUMINACIÓN'];
+
+interface Db {
+  warehouses: Warehouse[];
+  products: Product[];
+  stock: StockRow[];
+  movements: Movement[];
+  orders: Order[];
+  seq: number;
+}
+
+const KEY = 'gestion-comercial-demo-v1';
+
+// ── Servicio de datos (signals + persistencia en localStorage) ───────────
+// Capa de datos autocontenida: toda la lógica de negocio vive aquí, de modo
+// que cambiar localStorage por un REST real solo toca este archivo.
+@Injectable({ providedIn: 'root' })
+export class DataService {
+  private readonly _warehouses = signal<Warehouse[]>([]);
+  private readonly _products = signal<Product[]>([]);
+  private readonly _stock = signal<StockRow[]>([]);
+  private readonly _movements = signal<Movement[]>([]);
+  private readonly _orders = signal<Order[]>([]);
+  private seq = 0;
+
+  readonly warehouses = this._warehouses.asReadonly();
+  readonly products = this._products.asReadonly();
+  readonly stock = this._stock.asReadonly();
+  readonly movements = this._movements.asReadonly();
+  readonly orders = this._orders.asReadonly();
+
+  readonly inventoryValue = computed(() =>
+    this._stock().reduce((sum, row) => sum + row.qty * (this.productById(row.productId)?.cost ?? 0), 0));
+
+  readonly lowStock = computed(() =>
+    this._products()
+      .map(p => ({ product: p, total: this.totalQty(p.id) }))
+      .filter(r => r.total < r.product.minStock));
+
+  constructor() {
+    this.load();
+  }
+
+  // ── Consultas ────────────────────────────────────────────────────────
+  productById(id: number): Product | undefined {
+    return this._products().find(p => p.id === id);
+  }
+
+  warehouseById(id: number): Warehouse | undefined {
+    return this._warehouses().find(w => w.id === id);
+  }
+
+  totalQty(productId: number): number {
+    return this._stock().filter(r => r.productId === productId).reduce((s, r) => s + r.qty, 0);
+  }
+
+  qtyIn(productId: number, warehouseId: number): number {
+    return this._stock().find(r => r.productId === productId && r.warehouseId === warehouseId)?.qty ?? 0;
+  }
+
+  // ── Productos ────────────────────────────────────────────────────────
+  addProduct(data: Omit<Product, 'id'>): void {
+    this._products.update(list => [...list, { ...data, id: ++this.seq }]);
+    this.persist();
+  }
+
+  saveProduct(p: Product): void {
+    this._products.update(list => list.map(x => (x.id === p.id ? p : x)));
+    this.persist();
+  }
+
+  deleteProduct(id: number): void {
+    this._products.update(list => list.filter(x => x.id !== id));
+    this._stock.update(rows => rows.filter(r => r.productId !== id));
+    this.persist();
+  }
+
+  // ── Almacenes ────────────────────────────────────────────────────────
+  addWarehouse(data: Omit<Warehouse, 'id'>): void {
+    this._warehouses.update(list => [...list, { ...data, id: ++this.seq }]);
+    this.persist();
+  }
+
+  saveWarehouse(w: Warehouse): void {
+    this._warehouses.update(list => list.map(x => (x.id === w.id ? w : x)));
+    this.persist();
+  }
+
+  deleteWarehouse(id: number): void {
+    this._warehouses.update(list => list.filter(x => x.id !== id));
+    this._stock.update(rows => rows.filter(r => r.warehouseId !== id));
+    this.persist();
+  }
+
+  // ── Movimientos de inventario ────────────────────────────────────────
+  move(data: {
+    type: 'IN' | 'OUT' | 'TRANSFER';
+    productId: number;
+    qty: number;
+    fromWarehouseId?: number;
+    toWarehouseId?: number;
+    note?: string;
+  }): { ok: boolean; error?: string } {
+    const { type, productId, qty } = data;
+    if (qty <= 0) return { ok: false, error: 'La cantidad debe ser mayor que cero.' };
+    if (!this.productById(productId)) return { ok: false, error: 'Producto no válido.' };
+    if (type === 'IN' && !data.toWarehouseId) return { ok: false, error: 'Indica el almacén de destino.' };
+    if ((type === 'OUT' || type === 'TRANSFER') && !data.fromWarehouseId) {
+      return { ok: false, error: 'Indica el almacén de origen.' };
+    }
+    if (type === 'TRANSFER' && data.fromWarehouseId === data.toWarehouseId) {
+      return { ok: false, error: 'Origen y destino deben ser distintos.' };
+    }
+    if (type !== 'IN' && this.qtyIn(productId, data.fromWarehouseId as number) < qty) {
+      return { ok: false, error: 'Stock insuficiente en el almacén de origen.' };
+    }
+
+    this._stock.update(rows => {
+      const next = rows.map(r => ({ ...r }));
+      const find = (pid: number, wid: number) =>
+        next.find(r => r.productId === pid && r.warehouseId === wid);
+      if (type === 'IN') {
+        const dst = find(productId, data.toWarehouseId as number);
+        if (dst) dst.qty += qty;
+        else next.push({ productId, warehouseId: data.toWarehouseId as number, qty });
+      } else {
+        const src = find(productId, data.fromWarehouseId as number);
+        if (src) src.qty -= qty;
+        if (type === 'TRANSFER') {
+          const dst = find(productId, data.toWarehouseId as number);
+          if (dst) dst.qty += qty;
+          else next.push({ productId, warehouseId: data.toWarehouseId as number, qty });
+        }
+      }
+      return next.filter(r => r.qty !== 0);
+    });
+
+    const mv: Movement = { ...data, id: ++this.seq, date: new Date().toISOString() };
+    this._movements.update(list => [mv, ...list]);
+    this.persist();
+    return { ok: true };
+  }
+
+  // ── Ventas / pedidos ─────────────────────────────────────────────────
+  placeOrder(
+    customer: string,
+    warehouseId: number,
+    items: CartItem[],
+  ): { ok: boolean; error?: string; order?: Order } {
+    if (!customer.trim()) return { ok: false, error: 'Indica el nombre del cliente.' };
+    if (!items.length) return { ok: false, error: 'El carrito está vacío.' };
+
+    const shortages: string[] = [];
+    for (const it of items) {
+      const avail = this.qtyIn(it.productId, warehouseId);
+      if (avail < it.qty) {
+        shortages.push(`${this.productById(it.productId)?.name ?? 'Producto'} (disponible ${avail})`);
+      }
+    }
+    if (shortages.length) {
+      return { ok: false, error: 'Stock insuficiente: ' + shortages.join(', ') };
+    }
+
+    const id = ++this.seq;
+    const orderItems: OrderItem[] = items.map(it => ({
+      productId: it.productId,
+      qty: it.qty,
+      price: this.productById(it.productId)?.price ?? 0,
+    }));
+    const order: Order = {
+      id,
+      date: new Date().toISOString(),
+      customer: customer.trim(),
+      warehouseId,
+      items: orderItems,
+      total: orderItems.reduce((s, it) => s + it.qty * it.price, 0),
+      status: 'NUEVO',
+    };
+
+    this._stock.update(rows =>
+      rows
+        .map(r => {
+          const it = items.find(x => x.productId === r.productId && r.warehouseId === warehouseId);
+          return it ? { ...r, qty: r.qty - it.qty } : r;
+        })
+        .filter(r => r.qty !== 0),
+    );
+
+    const outs: Movement[] = orderItems.map(it => ({
+      id: ++this.seq,
+      date: order.date,
+      type: 'OUT',
+      productId: it.productId,
+      qty: it.qty,
+      fromWarehouseId: warehouseId,
+      note: `Pedido #${id}`,
+    }));
+    this._movements.update(list => [...outs, ...list]);
+    this._orders.update(list => [order, ...list]);
+    this.persist();
+    return { ok: true, order };
+  }
+
+  setOrderStatus(id: number, status: OrderStatus): void {
+    this._orders.update(list => list.map(o => (o.id === id ? { ...o, status } : o)));
+    this.persist();
+  }
+
+  // ── Persistencia ─────────────────────────────────────────────────────
+  private persist(): void {
+    const db: Db = {
+      warehouses: this._warehouses(),
+      products: this._products(),
+      stock: this._stock(),
+      movements: this._movements(),
+      orders: this._orders(),
+      seq: this.seq,
+    };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(db));
+    } catch {
+      // almacenamiento no disponible (modo privado): la demo sigue en memoria
+    }
+  }
+
+  private load(): void {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const db = JSON.parse(raw) as Db;
+        this._warehouses.set(db.warehouses ?? []);
+        this._products.set(db.products ?? []);
+        this._stock.set(db.stock ?? []);
+        this._movements.set(db.movements ?? []);
+        this._orders.set(db.orders ?? []);
+        this.seq = db.seq ?? 0;
+        if (this._products().length) return;
+      }
+    } catch {
+      // datos corruptos → resembrar
+    }
+    this.seed();
+  }
+
+  private seed(): void {
+    this._warehouses.set([
+      { id: 1, name: 'Almacén Central', location: 'La Habana Vieja' },
+      { id: 2, name: 'Sucursal Playa', location: 'Playa, La Habana' },
+      { id: 3, name: 'Sucursal Miramar', location: 'Miramar, La Habana' },
+    ]);
+
+    const p = (id: number, sku: string, name: string, category: string, price: number, cost: number, minStock: number): Product =>
+      ({ id, sku, name, category, price, cost, minStock });
+    this._products.set([
+      p(101, 'MAT-001', 'Cemento gris (saco 42.5 kg)', 'MATERIALES', 12.5, 9.8, 40),
+      p(102, 'MAT-002', 'Varilla de acero 3/8"', 'MATERIALES', 8.9, 6.7, 30),
+      p(103, 'MAT-003', 'Bloque de mampostería 20x20x40', 'MATERIALES', 2.3, 1.6, 100),
+      p(104, 'MAT-004', 'Pintura esmalte 1 L', 'MATERIALES', 14, 10.2, 20),
+      p(105, 'ELE-001', 'Cable THHN 2.4 mm (rollo 100 m)', 'ELÉCTRICO', 22, 17.5, 12),
+      p(106, 'ELE-002', 'Interruptor sencillo', 'ELÉCTRICO', 2.1, 1.3, 40),
+      p(107, 'ELE-003', 'Foco LED 9 W', 'ILUMINACIÓN', 3.4, 2.2, 50),
+      p(108, 'HER-001', 'Martillo de carpintero', 'HERRAMIENTAS', 9.5, 6.4, 15),
+      p(109, 'HER-002', 'Destornillador plano', 'HERRAMIENTAS', 3.2, 1.9, 25),
+      p(110, 'HER-003', 'Llave mixta 8"', 'HERRAMIENTAS', 5.8, 4.1, 18),
+      p(111, 'FER-001', 'Tubería PVC 4" (6 m)', 'FERRETERÍA', 11.2, 8.3, 16),
+      p(112, 'FER-002', 'Grifería de lavabo', 'FERRETERÍA', 18.6, 13.9, 10),
+    ]);
+
+    const q = (productId: number, warehouseId: number, qty: number): StockRow =>
+      ({ productId, warehouseId, qty });
+    this._stock.set([
+      q(101, 1, 120), q(101, 2, 45),
+      q(102, 1, 80), q(102, 3, 20),
+      q(103, 1, 260), q(103, 2, 90),
+      q(104, 1, 12), // por debajo del mínimo → alerta en dashboard
+      q(105, 1, 14), q(105, 2, 9),
+      q(106, 1, 55), q(106, 3, 22),
+      q(107, 1, 70), q(107, 2, 35),
+      q(108, 1, 10),
+      q(109, 1, 30),
+      q(110, 2, 25),
+      q(111, 1, 18),
+      q(112, 1, 3), q(112, 2, 4), // total 7 < mínimo 10 → alerta
+    ]);
+
+    this._movements.set([
+      { id: 1, date: '2026-12-18T08:30:00', type: 'IN', productId: 101, qty: 60, toWarehouseId: 1, note: 'Recepción de proveedor' },
+      { id: 2, date: '2026-12-19T10:05:00', type: 'TRANSFER', productId: 101, qty: 20, fromWarehouseId: 1, toWarehouseId: 2, note: 'Reabastecimiento Playa' },
+      { id: 3, date: '2026-12-19T15:42:00', type: 'OUT', productId: 107, qty: 24, fromWarehouseId: 1, note: 'Pedido #3' },
+      { id: 4, date: '2026-12-20T11:41:00', type: 'OUT', productId: 101, qty: 10, fromWarehouseId: 1, note: 'Pedido #1' },
+      { id: 5, date: '2026-12-21T16:06:00', type: 'OUT', productId: 108, qty: 2, fromWarehouseId: 2, note: 'Pedido #2' },
+    ]);
+
+    const order = (id: number, date: string, customer: string, warehouseId: number, status: OrderStatus, items: OrderItem[]): Order =>
+      ({ id, date, customer, warehouseId, status, items, total: items.reduce((s, it) => s + it.qty * it.price, 0) });
+    this._orders.set([
+      order(1, '2026-12-20T11:40:00', 'Construcciones del Este', 1, 'PAGADO', [
+        { productId: 101, qty: 10, price: 12.5 },
+        { productId: 102, qty: 6, price: 8.9 },
+      ]),
+      order(2, '2026-12-21T16:05:00', 'Taller Mecánico Vargas', 2, 'NUEVO', [
+        { productId: 108, qty: 2, price: 9.5 },
+        { productId: 109, qty: 3, price: 3.2 },
+      ]),
+      order(3, '2026-12-22T09:20:00', 'Hotel Costa Azul', 1, 'ENVIADO', [
+        { productId: 107, qty: 24, price: 3.4 },
+        { productId: 106, qty: 12, price: 2.1 },
+        { productId: 111, qty: 4, price: 11.2 },
+      ]),
+    ]);
+
+    this.seq = 6;
+    this.persist();
+  }
+}
