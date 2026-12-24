@@ -6,8 +6,11 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AuthService } from '../auth.service';
 import { CATEGORIES, DataService, Product } from '../data.service';
 import { ConfirmDialog } from '../confirm-dialog';
 
@@ -119,7 +122,9 @@ export class ProductDialog {
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatPaginatorModule,
     MatSnackBarModule,
+    MatTooltipModule,
   ],
   template: `
     <div class="page">
@@ -127,49 +132,69 @@ export class ProductDialog {
         <h1>Productos</h1>
         <mat-form-field appearance="outline" class="search">
           <mat-label>Buscar</mat-label>
-          <input matInput #q (input)="filter.set(q.value)" placeholder="Nombre, SKU o categoría" />
+          <input matInput #q (input)="onFilter(q.value)" placeholder="Nombre, SKU o categoría" aria-label="Buscar productos" />
           <mat-icon matPrefix>search</mat-icon>
         </mat-form-field>
-        <button mat-flat-button color="primary" (click)="add()">
-          <mat-icon>add</mat-icon> Nuevo producto
-        </button>
+        @if (canEdit()) {
+          <button mat-flat-button color="primary" (click)="add()">
+            <mat-icon>add</mat-icon> Nuevo producto
+          </button>
+        }
       </div>
 
-      <table class="tbl">
-        <thead>
-          <tr>
-            <th>SKU</th>
-            <th>Producto</th>
-            <th>Categoría</th>
-            <th class="num">Precio</th>
-            <th class="num">Coste</th>
-            <th class="num">Stock total</th>
-            <th class="actions">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of filtered(); track p.id) {
-            <tr>
-              <td class="sku">{{ p.sku }}</td>
-              <td>{{ p.name }}</td>
-              <td><span class="chip neutral">{{ p.category }}</span></td>
-              <td class="num">{{ p.price | currency: 'USD' }}</td>
-              <td class="num">{{ p.cost | currency: 'USD' }}</td>
-              <td class="num" [class.low]="ds.totalQty(p.id) < p.minStock">{{ ds.totalQty(p.id) }}</td>
-              <td class="actions">
-                <button mat-icon-button (click)="edit(p)" aria-label="Editar">
-                  <mat-icon>edit</mat-icon>
-                </button>
-                <button mat-icon-button (click)="remove(p)" aria-label="Eliminar">
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr><td colspan="7"><p class="empty">Sin resultados para “{{ filter() }}”.</p></td></tr>
-          }
-        </tbody>
-      </table>
+      <div class="tbl-block">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th class="num">Precio</th>
+                <th class="num">Coste</th>
+                <th class="num">Stock total</th>
+                @if (canEdit()) {
+                  <th class="actions">Acciones</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of pageRows(); track p.id) {
+                <tr>
+                  <td class="sku">{{ p.sku }}</td>
+                  <td>{{ p.name }}</td>
+                  <td><span class="chip neutral">{{ p.category }}</span></td>
+                  <td class="num">{{ p.price | currency: 'USD' }}</td>
+                  <td class="num">{{ p.cost | currency: 'USD' }}</td>
+                  <td class="num" [class.low]="ds.totalQty(p.id) < p.minStock">{{ ds.totalQty(p.id) }}</td>
+                  @if (canEdit()) {
+                    <td class="actions">
+                      <button mat-icon-button (click)="edit(p)" [attr.aria-label]="'Editar ' + p.name" matTooltip="Editar">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button (click)="remove(p)" [attr.aria-label]="'Eliminar ' + p.name" matTooltip="Eliminar">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td colspan="7"><p class="empty">Sin resultados para “{{ filter() }}”.</p></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <mat-paginator
+          class="pag"
+          [length]="filtered().length"
+          [pageIndex]="page()"
+          [pageSize]="size()"
+          [pageSizeOptions]="[5, 10, 25, 50]"
+          (page)="onPage($event)"
+          showFirstLastButtons
+          aria-label="Paginación de productos"
+        ></mat-paginator>
+      </div>
     </div>
   `,
   styles: [
@@ -180,19 +205,40 @@ export class ProductDialog {
 })
 export class ProductsComponent {
   protected readonly ds = inject(DataService);
+  protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly sb = inject(MatSnackBar);
 
+  protected readonly canEdit = computed(() => this.auth.can('productos:edit'));
+
   protected readonly filter = signal('');
+  protected readonly page = signal(0);
+  protected readonly size = signal(10);
+
   protected readonly filtered = computed(() => {
     const f = this.filter().trim().toLowerCase();
     const all = this.ds.products();
     return f ? all.filter(p => `${p.name} ${p.sku} ${p.category}`.toLowerCase().includes(f)) : all;
   });
 
+  protected readonly pageRows = computed(() => {
+    const start = this.page() * this.size();
+    return this.filtered().slice(start, start + this.size());
+  });
+
+  protected onFilter(value: string): void {
+    this.filter.set(value);
+    this.page.set(0);
+  }
+
+  protected onPage(event: PageEvent): void {
+    this.page.set(event.pageIndex);
+    this.size.set(event.pageSize);
+  }
+
   protected add(): void {
     this.dialog
-      .open(ProductDialog, { width: '440px', data: { product: null } })
+      .open(ProductDialog, { width: '460px', maxWidth: '95vw', data: { product: null } })
       .afterClosed()
       .subscribe((res: Omit<Product, 'id'> | undefined) => {
         if (!res) return;
@@ -203,7 +249,7 @@ export class ProductsComponent {
 
   protected edit(p: Product): void {
     this.dialog
-      .open(ProductDialog, { width: '440px', data: { product: p } })
+      .open(ProductDialog, { width: '460px', maxWidth: '95vw', data: { product: p } })
       .afterClosed()
       .subscribe((res: Omit<Product, 'id'> | undefined) => {
         if (!res) return;
@@ -216,6 +262,7 @@ export class ProductsComponent {
     this.dialog
       .open(ConfirmDialog, {
         width: '380px',
+        maxWidth: '95vw',
         data: {
           title: 'Eliminar producto',
           message: `¿Eliminar "${p.name}"? El stock asociado también se elimina.`,

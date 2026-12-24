@@ -71,3 +71,65 @@ a.active {
 .content {
   padding: 20px;
 }
+
+// ── Usuario con sesión ───────────────────────────────────────────────────
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #1a2636;
+  padding: 4px 10px;
+  background: #f0f5fa;
+  border-radius: 999px;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #2980b9;
+  }
+
+  .user-role {
+    color: #6b8599;
+    font-size: 11px;
+  }
+}
+
+.footer-user {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 8px;
+  background: #f0f5fa;
+  border-radius: 8px;
+
+  mat-icon {
+    color: #2980b9;
+  }
+
+  .footer-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1a2636;
+  }
+
+  .footer-role {
+    font-size: 11px;
+    color: #6b8599;
+  }
+}
+
+@media (max-width: 700px) {
+  .user-chip .user-name,
+  .user-chip .user-role {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .github-link {
+    display: none;
+  }
+}

@@ -29,6 +29,16 @@ body {
     color: #1a2636;
     flex: 1;
     min-width: 140px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    mat-icon {
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+      color: #2980b9;
+    }
   }
 }
 
@@ -188,9 +198,62 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-width: 300px;
+  width: 100%;
 
   mat-form-field {
     width: 100%;
+  }
+}
+
+// ── Bloques de tabla: scroll horizontal en móvil + paginador ────────────
+.tbl-block {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(16, 32, 52, 0.08);
+  overflow: hidden;
+}
+
+.tbl-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tbl-wrap .tbl {
+  min-width: 660px;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.pag {
+  border-top: 1px solid #eef1f5;
+  background: #fff;
+}
+
+// ── Responsive: overlays y espaciado en móvil ────────────────────────────
+.cdk-overlay-pane {
+  max-width: 95vw !important;
+}
+
+.mat-mdc-dialog-content {
+  max-height: 68vh;
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 12px;
+  }
+
+  .page-head h1 {
+    font-size: 19px;
+  }
+
+  .mat-mdc-dialog-title {
+    font-size: 17px;
+  }
+
+  .mat-mdc-dialog-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 16px 14px;
   }
 }

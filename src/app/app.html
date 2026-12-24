@@ -9,7 +9,7 @@
     </div>
 
     <mat-nav-list>
-      @for (item of nav; track item.path) {
+      @for (item of filteredNav(); track item.path) {
         <a
           mat-list-item
           [routerLink]="item.path"
@@ -23,6 +23,15 @@
     </mat-nav-list>
 
     <div class="sidenav-footer">
+      @if (auth.currentUser(); as u) {
+        <div class="footer-user">
+          <mat-icon>account_circle</mat-icon>
+          <div>
+            <div class="footer-name">{{ u.fullName }}</div>
+            <div class="footer-role">{{ auth.role()?.name }}</div>
+          </div>
+        </div>
+      }
       Datos de demostración<br />
       persistidos en localStorage
     </div>
@@ -31,17 +40,31 @@
   <mat-sidenav-content>
     <mat-toolbar class="toolbar">
       @if (isHandset()) {
-        <button mat-icon-button (click)="sidenavOpened.set(!sidenavOpened())" aria-label="Menú">
+        <button mat-icon-button (click)="sidenavOpened.set(!sidenavOpened())" aria-label="Abrir o cerrar el menú">
           <mat-icon>menu</mat-icon>
         </button>
       }
       <span class="toolbar-title">Gestión Comercial</span>
       <span class="spacer"></span>
+
+      @if (auth.currentUser(); as u) {
+        <div class="user-chip" [matTooltip]="auth.role()?.name ?? ''">
+          <mat-icon>person</mat-icon>
+          <span class="user-name">{{ u.username }}</span>
+          <span class="user-role">{{ auth.role()?.name }}</span>
+        </div>
+        <button mat-icon-button (click)="logout()" aria-label="Cerrar sesión" matTooltip="Cerrar sesión">
+          <mat-icon>logout</mat-icon>
+        </button>
+      }
+
       <a
         mat-stroked-button
+        class="github-link"
         href="https://github.com/faguilarc/angular-inventory-commerce"
         target="_blank"
         rel="noopener"
+        aria-label="Ver el código fuente en GitHub"
       >
         <mat-icon>code</mat-icon>
         Código fuente

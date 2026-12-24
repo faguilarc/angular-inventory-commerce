@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -7,6 +7,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AuthService } from '../auth.service';
 import { DataService, Warehouse } from '../data.service';
 import { ConfirmDialog } from '../confirm-dialog';
 
@@ -64,56 +66,70 @@ export class WarehouseDialog {
     MatIconModule,
     MatInputModule,
     MatSnackBarModule,
+    MatTooltipModule,
   ],
   template: `
     <div class="page">
       <div class="page-head">
         <h1>Almacenes</h1>
-        <button mat-flat-button color="primary" (click)="add()">
-          <mat-icon>add</mat-icon> Nuevo almacén
-        </button>
+        @if (canEdit()) {
+          <button mat-flat-button color="primary" (click)="add()">
+            <mat-icon>add</mat-icon> Nuevo almacén
+          </button>
+        }
       </div>
 
-      <table class="tbl">
-        <thead>
-          <tr>
-            <th>Almacén</th>
-            <th>Ubicación</th>
-            <th class="num">Productos con stock</th>
-            <th class="num">Unidades</th>
-            <th class="num">Valor (coste)</th>
-            <th class="actions">Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (w of ds.warehouses(); track w.id) {
-            <tr>
-              <td>{{ w.name }}</td>
-              <td>{{ w.location }}</td>
-              <td class="num">{{ stats(w.id).products }}</td>
-              <td class="num">{{ stats(w.id).units }}</td>
-              <td class="num">{{ stats(w.id).value | currency: 'USD' }}</td>
-              <td class="actions">
-                <button mat-icon-button (click)="edit(w)" aria-label="Editar">
-                  <mat-icon>edit</mat-icon>
-                </button>
-                <button mat-icon-button (click)="remove(w)" aria-label="Eliminar">
-                  <mat-icon>delete</mat-icon>
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr><td colspan="6"><p class="empty">No hay almacenes. Crea el primero para poder tener stock.</p></td></tr>
-          }
-        </tbody>
-      </table>
+      <div class="tbl-block">
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>Almacén</th>
+                <th>Ubicación</th>
+                <th class="num">Productos con stock</th>
+                <th class="num">Unidades</th>
+                <th class="num">Valor (coste)</th>
+                @if (canEdit()) {
+                  <th class="actions">Acciones</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (w of ds.warehouses(); track w.id) {
+                <tr>
+                  <td>{{ w.name }}</td>
+                  <td>{{ w.location }}</td>
+                  <td class="num">{{ stats(w.id).products }}</td>
+                  <td class="num">{{ stats(w.id).units }}</td>
+                  <td class="num">{{ stats(w.id).value | currency: 'USD' }}</td>
+                  @if (canEdit()) {
+                    <td class="actions">
+                      <button mat-icon-button (click)="edit(w)" [attr.aria-label]="'Editar ' + w.name" matTooltip="Editar">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button (click)="remove(w)" [attr.aria-label]="'Eliminar ' + w.name" matTooltip="Eliminar">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr><td colspan="6"><p class="empty">No hay almacenes. Crea el primero para poder tener stock.</p></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   `,
 })
 export class WarehousesComponent {
   protected readonly ds = inject(DataService);
+  protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly sb = inject(MatSnackBar);
+
+  protected readonly canEdit = computed(() => this.auth.can('almacenes:edit'));
 
   protected stats(id: number): { products: number; units: number; value: number } {
     const rows = this.ds.stock().filter(r => r.warehouseId === id && r.qty > 0);
@@ -126,7 +142,7 @@ export class WarehousesComponent {
 
   protected add(): void {
     this.dialog
-      .open(WarehouseDialog, { width: '380px', data: { warehouse: null } })
+      .open(WarehouseDialog, { width: '380px', maxWidth: '95vw', data: { warehouse: null } })
       .afterClosed()
       .subscribe((res: Omit<Warehouse, 'id'> | undefined) => {
         if (!res) return;
@@ -137,7 +153,7 @@ export class WarehousesComponent {
 
   protected edit(w: Warehouse): void {
     this.dialog
-      .open(WarehouseDialog, { width: '380px', data: { warehouse: w } })
+      .open(WarehouseDialog, { width: '380px', maxWidth: '95vw', data: { warehouse: w } })
       .afterClosed()
       .subscribe((res: Omit<Warehouse, 'id'> | undefined) => {
         if (!res) return;
@@ -150,6 +166,7 @@ export class WarehousesComponent {
     this.dialog
       .open(ConfirmDialog, {
         width: '380px',
+        maxWidth: '95vw',
         data: {
           title: 'Eliminar almacén',
           message: `¿Eliminar "${w.name}"? Todo el stock almacenado aquí se elimina también.`,

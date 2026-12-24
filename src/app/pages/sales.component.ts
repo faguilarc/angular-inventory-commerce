@@ -234,7 +234,7 @@ export class SalesComponent {
 
   protected checkout(): void {
     this.dialog
-      .open(CheckoutDialog, { width: '460px', data: { items: this.cart(), total: this.subtotal() } })
+      .open(CheckoutDialog, { width: '460px', maxWidth: '95vw', data: { items: this.cart(), total: this.subtotal() } })
       .afterClosed()
       .subscribe((res: { customer: string; warehouseId: number } | undefined) => {
         if (!res) return;

@@ -28,6 +28,49 @@ export interface Order {
 
 export interface CartItem { productId: number; qty: number; }
 
+// ── Permisos, roles y usuarios ───────────────────────────────────────────
+export type Permission =
+  | 'dashboard:view'
+  | 'pos:use'
+  | 'ventas:view'
+  | 'pedidos:view'
+  | 'pedidos:status'
+  | 'inventario:view'
+  | 'inventario:move'
+  | 'productos:view'
+  | 'productos:edit'
+  | 'almacenes:view'
+  | 'almacenes:edit'
+  | 'usuarios:manage';
+
+export const PERMISSION_LABELS: Record<Permission, string> = {
+  'dashboard:view': 'Ver dashboard',
+  'pos:use': 'Usar punto de venta',
+  'ventas:view': 'Ver ventas',
+  'pedidos:view': 'Ver pedidos',
+  'pedidos:status': 'Cambiar estado de pedidos',
+  'inventario:view': 'Ver inventario',
+  'inventario:move': 'Registrar movimientos',
+  'productos:view': 'Ver productos',
+  'productos:edit': 'Editar productos',
+  'almacenes:view': 'Ver almacenes',
+  'almacenes:edit': 'Editar almacenes',
+  'usuarios:manage': 'Gestionar usuarios y roles',
+};
+
+export const ALL_PERMISSIONS = Object.keys(PERMISSION_LABELS) as Permission[];
+export const ADMIN_ROLE_ID = 1;
+
+export interface Role { id: number; name: string; permissions: Permission[]; }
+export interface User {
+  id: number;
+  username: string;
+  fullName: string;
+  password: string; // demo sin backend: credenciales en claro, solo para la demo
+  roleId: number;
+  active: boolean;
+}
+
 export const CATEGORIES = ['MATERIALES', 'ELÉCTRICO', 'HERRAMIENTAS', 'FERRETERÍA', 'ILUMINACIÓN'];
 
 interface Db {
@@ -36,10 +79,12 @@ interface Db {
   stock: StockRow[];
   movements: Movement[];
   orders: Order[];
+  roles: Role[];
+  users: User[];
   seq: number;
 }
 
-const KEY = 'gestion-comercial-demo-v1';
+const KEY = 'gestion-comercial-demo-v2';
 
 // ── Servicio de datos (signals + persistencia en localStorage) ───────────
 // Capa de datos autocontenida: toda la lógica de negocio vive aquí, de modo
@@ -51,6 +96,8 @@ export class DataService {
   private readonly _stock = signal<StockRow[]>([]);
   private readonly _movements = signal<Movement[]>([]);
   private readonly _orders = signal<Order[]>([]);
+  private readonly _roles = signal<Role[]>([]);
+  private readonly _users = signal<User[]>([]);
   private seq = 0;
 
   readonly warehouses = this._warehouses.asReadonly();
@@ -58,6 +105,8 @@ export class DataService {
   readonly stock = this._stock.asReadonly();
   readonly movements = this._movements.asReadonly();
   readonly orders = this._orders.asReadonly();
+  readonly roles = this._roles.asReadonly();
+  readonly users = this._users.asReadonly();
 
   readonly inventoryValue = computed(() =>
     this._stock().reduce((sum, row) => sum + row.qty * (this.productById(row.productId)?.cost ?? 0), 0));
@@ -176,6 +225,7 @@ export class DataService {
     customer: string,
     warehouseId: number,
     items: CartItem[],
+    status: OrderStatus = 'NUEVO',
   ): { ok: boolean; error?: string; order?: Order } {
     if (!customer.trim()) return { ok: false, error: 'Indica el nombre del cliente.' };
     if (!items.length) return { ok: false, error: 'El carrito está vacío.' };
@@ -204,7 +254,7 @@ export class DataService {
       warehouseId,
       items: orderItems,
       total: orderItems.reduce((s, it) => s + it.qty * it.price, 0),
-      status: 'NUEVO',
+      status,
     };
 
     this._stock.update(rows =>
@@ -236,6 +286,82 @@ export class DataService {
     this.persist();
   }
 
+  // ── Roles y usuarios ─────────────────────────────────────────────────
+  roleById(id: number): Role | undefined {
+    return this._roles().find(r => r.id === id);
+  }
+
+  addUser(data: Omit<User, 'id'>): { ok: boolean; error?: string } {
+    const username = data.username.trim().toLowerCase();
+    if (!username || !data.fullName.trim()) {
+      return { ok: false, error: 'Usuario y nombre completo son obligatorios.' };
+    }
+    if (this._users().some(u => u.username.toLowerCase() === username)) {
+      return { ok: false, error: `El usuario "${username}" ya existe.` };
+    }
+    if (!this.roleById(data.roleId)) return { ok: false, error: 'Rol no válido.' };
+    this._users.update(list => [...list, { ...data, username, id: ++this.seq }]);
+    this.persist();
+    return { ok: true };
+  }
+
+  saveUser(u: User): { ok: boolean; error?: string } {
+    const username = u.username.trim().toLowerCase();
+    if (!username || !u.fullName.trim()) {
+      return { ok: false, error: 'Usuario y nombre completo son obligatorios.' };
+    }
+    if (this._users().some(x => x.id !== u.id && x.username.toLowerCase() === username)) {
+      return { ok: false, error: `El usuario "${username}" ya existe.` };
+    }
+    if (!this.roleById(u.roleId)) return { ok: false, error: 'Rol no válido.' };
+    this._users.update(list =>
+      list.map(x => (x.id === u.id ? { ...u, username } : x)),
+    );
+    this.persist();
+    return { ok: true };
+  }
+
+  deleteUser(id: number): { ok: boolean; error?: string } {
+    const u = this._users().find(x => x.id === id);
+    if (!u) return { ok: false, error: 'Usuario no encontrado.' };
+    if (u.roleId === ADMIN_ROLE_ID) {
+      const otherAdmins = this._users().filter(
+        x => x.roleId === ADMIN_ROLE_ID && x.active && x.id !== id,
+      );
+      if (!otherAdmins.length) {
+        return { ok: false, error: 'No puedes eliminar al último administrador activo.' };
+      }
+    }
+    this._users.update(list => list.filter(x => x.id !== id));
+    this.persist();
+    return { ok: true };
+  }
+
+  setUserActive(id: number, active: boolean): { ok: boolean; error?: string } {
+    const u = this._users().find(x => x.id === id);
+    if (!u) return { ok: false, error: 'Usuario no encontrado.' };
+    if (!active && u.roleId === ADMIN_ROLE_ID) {
+      const otherAdmins = this._users().filter(
+        x => x.roleId === ADMIN_ROLE_ID && x.active && x.id !== id,
+      );
+      if (!otherAdmins.length) {
+        return { ok: false, error: 'No puedes desactivar al último administrador activo.' };
+      }
+    }
+    this._users.update(list => list.map(x => (x.id === id ? { ...x, active } : x)));
+    this.persist();
+    return { ok: true };
+  }
+
+  saveRolePermissions(role: Role): { ok: boolean; error?: string } {
+    if (role.id === ADMIN_ROLE_ID) {
+      return { ok: false, error: 'El rol Administrador está bloqueado (siempre todos los permisos).' };
+    }
+    this._roles.update(list => list.map(r => (r.id === role.id ? { ...role } : r)));
+    this.persist();
+    return { ok: true };
+  }
+
   // ── Persistencia ─────────────────────────────────────────────────────
   private persist(): void {
     const db: Db = {
@@ -244,6 +370,8 @@ export class DataService {
       stock: this._stock(),
       movements: this._movements(),
       orders: this._orders(),
+      roles: this._roles(),
+      users: this._users(),
       seq: this.seq,
     };
     try {
@@ -263,8 +391,10 @@ export class DataService {
         this._stock.set(db.stock ?? []);
         this._movements.set(db.movements ?? []);
         this._orders.set(db.orders ?? []);
+        this._roles.set(db.roles ?? []);
+        this._users.set(db.users ?? []);
         this.seq = db.seq ?? 0;
-        if (this._products().length) return;
+        if (this._products().length && this._users().length) return;
       }
     } catch {
       // datos corruptos → resembrar
@@ -337,6 +467,27 @@ export class DataService {
         { productId: 106, qty: 12, price: 2.1 },
         { productId: 111, qty: 4, price: 11.2 },
       ]),
+    ]);
+
+    this._roles.set([
+      { id: 1, name: 'Administrador', permissions: [...ALL_PERMISSIONS] },
+      { id: 2, name: 'Gerente', permissions: ALL_PERMISSIONS.filter(p => p !== 'usuarios:manage') },
+      {
+        id: 3,
+        name: 'Cajero',
+        permissions: ['dashboard:view', 'pos:use', 'ventas:view', 'pedidos:view'],
+      },
+      {
+        id: 4,
+        name: 'Almacenista',
+        permissions: ['dashboard:view', 'inventario:view', 'inventario:move', 'productos:view', 'almacenes:view'],
+      },
+    ]);
+    this._users.set([
+      { id: 1, username: 'admin', fullName: 'Frank Aguilar Caraballo', password: 'admin123', roleId: 1, active: true },
+      { id: 2, username: 'gerente', fullName: 'María Rodríguez', password: 'gerente123', roleId: 2, active: true },
+      { id: 3, username: 'cajero', fullName: 'Carlos Pérez', password: 'cajero123', roleId: 3, active: true },
+      { id: 4, username: 'almacen', fullName: 'Luisa Fernández', password: 'almacen123', roleId: 4, active: true },
     ]);
 
     this.seq = 6;
