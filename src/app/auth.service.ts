@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ADMIN_ROLE_ID, DataService, Permission, Role, User } from './data.service';
+import { NotificationService } from './notification.service';
 
 const SESSION_KEY = 'gestion-comercial-session-v1';
 
@@ -10,6 +11,7 @@ const SESSION_KEY = 'gestion-comercial-session-v1';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly ds = inject(DataService);
+  private readonly notif = inject(NotificationService);
   private readonly _currentUser = signal<User | null>(null);
 
   readonly currentUser = this._currentUser.asReadonly();
@@ -40,6 +42,11 @@ export class AuthService {
     if (!u.active) return { ok: false, error: 'El usuario está desactivado. Contacta al administrador.' };
     if (u.password !== password) return { ok: false, error: 'Contraseña incorrecta.' };
     this._currentUser.set(u);
+    this.notif.push(
+      'sistema',
+      'Sesión iniciada',
+      `${u.fullName} entró como ${this.ds.roleById(u.roleId)?.name ?? '—'}.`,
+    );
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(u.id));
     } catch {

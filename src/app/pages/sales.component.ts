@@ -9,6 +9,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CATEGORIES, CartItem, DataService } from '../data.service';
+import { NotificationService } from '../notification.service';
+import { productImageFor } from '../product-image';
 
 @Component({
   selector: 'app-checkout-dialog',
@@ -104,6 +106,7 @@ export class CheckoutDialog {
           <div class="catalog">
             @for (p of shown(); track p.id) {
               <div class="product-card">
+                <img [src]="img(p)" class="card-img" alt="" />
                 <div class="product-top">
                   <span class="chip neutral">{{ p.category }}</span>
                   <span class="chip" [class]="ds.totalQty(p.id) > 0 ? 'ok' : 'bad'">
@@ -177,6 +180,7 @@ export class CheckoutDialog {
       .cat-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
       .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
       .product-card { background: #fff; border-radius: 10px; padding: 12px; box-shadow: 0 1px 3px rgba(16,32,52,.08); display: flex; flex-direction: column; gap: 6px; }
+      .card-img { width: 100%; height: 84px; object-fit: cover; border-radius: 8px; }
       .product-top { display: flex; justify-content: space-between; gap: 6px; }
       .product-name { font-size: 14px; font-weight: 500; color: #1a2636; }
       .product-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
@@ -194,8 +198,13 @@ export class CheckoutDialog {
 })
 export class SalesComponent {
   protected readonly ds = inject(DataService);
+  protected readonly notif = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly sb = inject(MatSnackBar);
+
+  protected img(p: { category: string }): string {
+    return productImageFor(p);
+  }
 
   protected readonly categories = CATEGORIES;
   protected readonly category = signal('');
@@ -241,6 +250,8 @@ export class SalesComponent {
         const result = this.ds.placeOrder(res.customer, res.warehouseId, this.cart());
         if (result.ok) {
           this.cart.set([]);
+          this.notif.newOrder(result.order!);
+          this.notif.scanLowStock();
           this.sb.open(`Pedido #${result.order!.id} registrado`, 'OK', { duration: 3000 });
         } else {
           this.sb.open(result.error ?? 'No se pudo registrar el pedido', 'Cerrar', { duration: 4500 });

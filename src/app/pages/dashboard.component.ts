@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -108,11 +108,59 @@ import { DataService, Movement } from '../data.service';
           </table>
         </div>
       </div>
+
+      <div class="card dash-trend-card">
+        <h2 class="card-title"><mat-icon>trending_up</mat-icon> Ingresos de los últimos 6 meses</h2>
+        <svg viewBox="0 0 340 130" class="dash-trend" role="img" aria-label="Ingresos mensuales de los últimos 6 meses">
+          @for (b of tendencia(); track b.key; let i = $index) {
+            <g>
+              <rect
+                [attr.x]="10 + i * 55"
+                [attr.y]="112 - (b.revenue / maxRev()) * 88"
+                width="40"
+                [attr.height]="Math.max((b.revenue / maxRev()) * 88, 2)"
+                rx="4"
+                fill="#2980b9"
+                [attr.opacity]="i === 5 ? 1 : 0.5"
+              ></rect>
+              <text [attr.x]="30 + i * 55" [attr.y]="104 - (b.revenue / maxRev()) * 88" text-anchor="middle" font-size="9" fill="#1a3352">{{ fmtK(b.revenue) }}</text>
+              <text [attr.x]="30 + i * 55" y="124" text-anchor="middle" font-size="10" fill="#6b8599">{{ b.label }}</text>
+            </g>
+          }
+        </svg>
+        <a mat-button color="primary" routerLink="/reportes" aria-label="Ver reportes completos">
+          <mat-icon>analytics</mat-icon> Ver reportes completos
+        </a>
+      </div>
     </div>
   `,
 })
 export class DashboardComponent {
   protected readonly ds = inject(DataService);
+  protected readonly Math = Math;
+
+  private readonly MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+  protected readonly tendencia = computed(() => {
+    const now = new Date();
+    const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const buckets: Array<{ key: string; label: string; revenue: number }> = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({ key: key(d), label: this.MESES[d.getMonth()], revenue: 0 });
+    }
+    for (const o of this.ds.orders()) {
+      const b = buckets.find(x => x.key === key(new Date(o.date)));
+      if (b) b.revenue += o.total;
+    }
+    return buckets;
+  });
+
+  protected readonly maxRev = computed(() => Math.max(...this.tendencia().map(b => b.revenue), 1));
+
+  protected fmtK(v: number): string {
+    return v >= 1000 ? `$${(v / 1000).toFixed(1)}k` : `$${Math.round(v)}`;
+  }
 
   protected mvChip(type: Movement['type']): { label: string; cls: string } {
     if (type === 'IN') return { label: 'ENTRADA', cls: 'ok' };

@@ -9,6 +9,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CATEGORIES, CartItem, DataService, Order } from '../data.service';
+import { NotificationService } from '../notification.service';
+import { productImageFor } from '../product-image';
 
 type PaymentMethod = 'EFECTIVO' | 'TRANSFERENCIA' | 'TARJETA';
 
@@ -118,6 +120,7 @@ export class TicketDialog {
                 (click)="add(p.id)"
                 [attr.aria-label]="'Agregar ' + p.name + ' al ticket'"
               >
+                <img [src]="img(p)" class="tile-img" alt="" />
                 <span class="tile-name">{{ p.name }}</span>
                 <span class="tile-meta">{{ p.sku }}</span>
                 <span class="tile-bottom">
@@ -213,10 +216,11 @@ export class TicketDialog {
       .cat-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
       .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
       .tile {
-        display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 12px;
+        display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px;
         background: #fff; border: 1px solid #e3eaf1; border-radius: 10px; cursor: pointer;
         transition: box-shadow 0.15s ease, transform 0.1s ease; font: inherit; color: inherit;
       }
+      .tile-img { width: 100%; height: 62px; object-fit: cover; border-radius: 8px; }
       .tile:hover { box-shadow: 0 3px 10px rgba(16, 32, 52, 0.14); }
       .tile:active { transform: scale(0.98); }
       .tile:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -248,8 +252,13 @@ export class TicketDialog {
 })
 export class PosComponent {
   protected readonly ds = inject(DataService);
+  protected readonly notif = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly sb = inject(MatSnackBar);
+
+  protected img(p: { category: string }): string {
+    return productImageFor(p);
+  }
 
   protected readonly categories = CATEGORIES;
   protected readonly whId = signal<number | null>(this.ds.warehouses()[0]?.id ?? null);
@@ -361,6 +370,8 @@ export class PosComponent {
     const paid = method === 'EFECTIVO' ? this.cashCents() / 100 : null;
     this.cart.set([]);
     this.cashCents.set(0);
+    this.notif.sale(res.order);
+    this.notif.scanLowStock();
     this.dialog.open(TicketDialog, { width: '400px', maxWidth: '95vw', data: { order: res.order, method, paid } });
     this.sb.open(`Venta #${res.order.id} cobrada (${method})`, 'OK', { duration: 2500 });
   }

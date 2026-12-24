@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../auth.service';
+import { NotificationService } from '../notification.service';
 import { DataService, Order, OrderStatus } from '../data.service';
 
 @Component({
@@ -127,6 +128,9 @@ export class OrderDetailDialog {
                     <button mat-icon-button (click)="view(o)" [attr.aria-label]="'Ver detalle del pedido ' + o.id" matTooltip="Ver detalle">
                       <mat-icon>visibility</mat-icon>
                     </button>
+                    <button mat-icon-button (click)="downloadVale(o)" [attr.aria-label]="'Descargar vale PDF del pedido ' + o.id" matTooltip="Vale PDF">
+                      <mat-icon>picture_as_pdf</mat-icon>
+                    </button>
                   </td>
                 </tr>
               } @empty {
@@ -157,6 +161,7 @@ export class OrderDetailDialog {
 export class OrdersComponent {
   protected readonly ds = inject(DataService);
   protected readonly auth = inject(AuthService);
+  protected readonly notif = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly sb = inject(MatSnackBar);
 
@@ -179,7 +184,65 @@ export class OrdersComponent {
   protected setStatus(o: Order, status: OrderStatus): void {
     if (!this.canStatus()) return;
     this.ds.setOrderStatus(o.id, status);
+    this.notif.orderStatus(o.id, status);
     this.sb.open(`Pedido #${o.id} → ${status}`, 'OK', { duration: 2500 });
+  }
+
+  /** Vale del pedido en PDF (generación 100% en el navegador con jsPDF). */
+  protected async downloadVale(o: Order): Promise<void> {
+    try {
+      const { jsPDF } = await import('jspdf');
+      const doc = new jsPDF();
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text('VALE DE PEDIDO', 14, 20);
+      doc.setFontSize(11);
+      doc.text(`Pedido #${o.id}`, 14, 28);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text(`Fecha: ${o.date.slice(0, 16).replace('T', ' ')}`, 14, 36);
+      doc.text(`Cliente: ${o.customer}`, 14, 42);
+      doc.text(`Almacén: ${this.ds.warehouseById(o.warehouseId)?.name ?? ''}`, 14, 48);
+      doc.text(`Estado: ${o.status}`, 14, 54);
+      doc.setDrawColor(41, 128, 185);
+      doc.line(14, 60, 196, 60);
+
+      let y = 70;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Producto', 14, y);
+      doc.text('Cant.', 110, y);
+      doc.text('Precio', 130, y);
+      doc.text('Importe', 196, y, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      y += 6;
+      for (const it of o.items) {
+        const p = this.ds.productById(it.productId);
+        doc.text(`${p?.name ?? '-'} (${p?.sku ?? ''})`.slice(0, 55), 14, y);
+        doc.text(String(it.qty), 110, y);
+        doc.text(`$${it.price.toFixed(2)}`, 130, y);
+        doc.text(`$${(it.qty * it.price).toFixed(2)}`, 196, y, { align: 'right' });
+        y += 6;
+        if (y > 275) {
+          doc.addPage();
+          y = 20;
+        }
+      }
+      y += 4;
+      doc.setDrawColor(150);
+      doc.line(110, y, 196, y);
+      y += 8;
+      doc.setFont('helvetica', 'bold');
+      doc.text(`TOTAL: $${o.total.toFixed(2)}`, 196, y, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(120);
+      doc.text('Gestión Comercial · vale generado automáticamente (demo)', 14, 292);
+      doc.save(`vale-pedido-${o.id}.pdf`);
+      this.notif.push('sistema', `Vale del pedido #${o.id} descargado`, `Archivo vale-pedido-${o.id}.pdf`);
+      this.sb.open(`Vale PDF del pedido #${o.id} descargado`, 'OK', { duration: 2500 });
+    } catch {
+      this.sb.open('No se pudo generar el vale PDF', 'Cerrar', { duration: 3500 });
+    }
   }
 
   protected view(o: Order): void {

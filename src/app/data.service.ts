@@ -2,7 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 
 // ── Modelos ──────────────────────────────────────────────────────────────
 export interface Warehouse { id: number; name: string; location: string; }
-export interface Product { id: number; sku: string; name: string; category: string; price: number; cost: number; minStock: number; }
+export interface Product { id: number; sku: string; name: string; category: string; supplier: string; price: number; cost: number; minStock: number; }
 export interface StockRow { productId: number; warehouseId: number; qty: number; }
 export interface Movement {
   id: number;
@@ -41,6 +41,7 @@ export type Permission =
   | 'productos:edit'
   | 'almacenes:view'
   | 'almacenes:edit'
+  | 'reportes:view'
   | 'usuarios:manage';
 
 export const PERMISSION_LABELS: Record<Permission, string> = {
@@ -55,6 +56,7 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
   'productos:edit': 'Editar productos',
   'almacenes:view': 'Ver almacenes',
   'almacenes:edit': 'Editar almacenes',
+  'reportes:view': 'Ver reportes financieros',
   'usuarios:manage': 'Gestionar usuarios y roles',
 };
 
@@ -84,7 +86,7 @@ interface Db {
   seq: number;
 }
 
-const KEY = 'gestion-comercial-demo-v2';
+const KEY = 'gestion-comercial-demo-v3';
 
 // ── Servicio de datos (signals + persistencia en localStorage) ───────────
 // Capa de datos autocontenida: toda la lógica de negocio vive aquí, de modo
@@ -409,21 +411,21 @@ export class DataService {
       { id: 3, name: 'Sucursal Miramar', location: 'Miramar, La Habana' },
     ]);
 
-    const p = (id: number, sku: string, name: string, category: string, price: number, cost: number, minStock: number): Product =>
-      ({ id, sku, name, category, price, cost, minStock });
+    const p = (id: number, sku: string, name: string, category: string, supplier: string, price: number, cost: number, minStock: number): Product =>
+      ({ id, sku, name, category, supplier, price, cost, minStock });
     this._products.set([
-      p(101, 'MAT-001', 'Cemento gris (saco 42.5 kg)', 'MATERIALES', 12.5, 9.8, 40),
-      p(102, 'MAT-002', 'Varilla de acero 3/8"', 'MATERIALES', 8.9, 6.7, 30),
-      p(103, 'MAT-003', 'Bloque de mampostería 20x20x40', 'MATERIALES', 2.3, 1.6, 100),
-      p(104, 'MAT-004', 'Pintura esmalte 1 L', 'MATERIALES', 14, 10.2, 20),
-      p(105, 'ELE-001', 'Cable THHN 2.4 mm (rollo 100 m)', 'ELÉCTRICO', 22, 17.5, 12),
-      p(106, 'ELE-002', 'Interruptor sencillo', 'ELÉCTRICO', 2.1, 1.3, 40),
-      p(107, 'ELE-003', 'Foco LED 9 W', 'ILUMINACIÓN', 3.4, 2.2, 50),
-      p(108, 'HER-001', 'Martillo de carpintero', 'HERRAMIENTAS', 9.5, 6.4, 15),
-      p(109, 'HER-002', 'Destornillador plano', 'HERRAMIENTAS', 3.2, 1.9, 25),
-      p(110, 'HER-003', 'Llave mixta 8"', 'HERRAMIENTAS', 5.8, 4.1, 18),
-      p(111, 'FER-001', 'Tubería PVC 4" (6 m)', 'FERRETERÍA', 11.2, 8.3, 16),
-      p(112, 'FER-002', 'Grifería de lavabo', 'FERRETERÍA', 18.6, 13.9, 10),
+      p(101, 'MAT-001', 'Cemento gris (saco 42.5 kg)', 'MATERIALES', 'Cementos La Habana', 12.5, 9.8, 40),
+      p(102, 'MAT-002', 'Varilla de acero 3/8"', 'MATERIALES', 'ACERIX S.A.', 8.9, 6.7, 30),
+      p(103, 'MAT-003', 'Bloque de mampostería 20x20x40', 'MATERIALES', 'Cementos La Habana', 2.3, 1.6, 100),
+      p(104, 'MAT-004', 'Pintura esmalte 1 L', 'MATERIALES', 'ColorVivo', 14, 10.2, 20),
+      p(105, 'ELE-001', 'Cable THHN 2.4 mm (rollo 100 m)', 'ELÉCTRICO', 'ElectroNorte', 22, 17.5, 12),
+      p(106, 'ELE-002', 'Interruptor sencillo', 'ELÉCTRICO', 'ElectroNorte', 2.1, 1.3, 40),
+      p(107, 'ELE-003', 'Foco LED 9 W', 'ILUMINACIÓN', 'ElectroNorte', 3.4, 2.2, 50),
+      p(108, 'HER-001', 'Martillo de carpintero', 'HERRAMIENTAS', 'FerroGlobal', 9.5, 6.4, 15),
+      p(109, 'HER-002', 'Destornillador plano', 'HERRAMIENTAS', 'FerroGlobal', 3.2, 1.9, 25),
+      p(110, 'HER-003', 'Llave mixta 8"', 'HERRAMIENTAS', 'FerroGlobal', 5.8, 4.1, 18),
+      p(111, 'FER-001', 'Tubería PVC 4" (6 m)', 'FERRETERÍA', 'Plastico del Este', 11.2, 8.3, 16),
+      p(112, 'FER-002', 'Grifería de lavabo', 'FERRETERÍA', 'Plastico del Este', 18.6, 13.9, 10),
     ]);
 
     const q = (productId: number, warehouseId: number, qty: number): StockRow =>
@@ -491,6 +493,44 @@ export class DataService {
     ]);
 
     this.seq = 6;
+
+    // Pedidos históricos (últimos ~4 meses) para que Reportes y las tendencias
+    // tengan datos que analizar desde el primer arranque.
+    const h = (daysAgo: number, customer: string, wh: number, status: OrderStatus, items: Array<[number, number]>) => {
+      const d = new Date(Date.now() - daysAgo * 86400000);
+      const orderItems: OrderItem[] = items.map(([pid, qty]) => ({
+        productId: pid,
+        qty,
+        price: this.productById(pid)?.price ?? 0,
+      }));
+      this._orders.update(list => [
+        {
+          id: ++this.seq,
+          date: d.toISOString(),
+          customer,
+          warehouseId: wh,
+          items: orderItems,
+          total: orderItems.reduce((s, it) => s + it.qty * it.price, 0),
+          status,
+        },
+        ...list,
+      ]);
+    };
+    h(0, 'Cliente de mostrador', 1, 'PAGADO', [[104, 2], [109, 2]]);
+    h(2, 'ElectroHogar PV', 2, 'ENTREGADO', [[107, 30], [106, 15], [105, 2]]);
+    h(6, 'Construcciones del Este', 1, 'ENTREGADO', [[101, 25], [102, 15], [103, 60]]);
+    h(11, 'Hotel Costa Azul', 1, 'ENTREGADO', [[107, 20], [112, 3], [111, 2]]);
+    h(18, 'Materiales del Golfo', 3, 'PAGADO', [[103, 80], [104, 6]]);
+    h(25, 'Taller Mecánico Vargas', 2, 'ENTREGADO', [[108, 4], [110, 5]]);
+    h(33, 'Comercializadora Alius', 1, 'ENTREGADO', [[105, 4], [106, 20], [107, 35]]);
+    h(42, 'Inversiones Camagüey', 2, 'ENTREGADO', [[102, 30], [101, 18]]);
+    h(55, 'Ferretería El Progreso', 3, 'ENTREGADO', [[109, 12], [110, 8], [108, 6]]);
+    h(70, 'Constructora del Malecón', 1, 'ENTREGADO', [[101, 40], [103, 120], [111, 8]]);
+    h(85, 'Hotel Riviera', 2, 'ENTREGADO', [[107, 50], [112, 5], [104, 10]]);
+    h(100, 'Servicios Integrales SO', 1, 'ENTREGADO', [[106, 40], [105, 3]]);
+    h(115, 'Agro Oriente S.A.', 3, 'ENTREGADO', [[108, 10], [109, 15], [110, 12]]);
+    h(130, 'ConstruPlaza', 1, 'ENTREGADO', [[102, 45], [101, 22], [103, 70]]);
+
     this.persist();
   }
 }

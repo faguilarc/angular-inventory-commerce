@@ -13,6 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../auth.service';
 import { CATEGORIES, DataService, Product } from '../data.service';
 import { ConfirmDialog } from '../confirm-dialog';
+import { productImage, productImageFor } from '../product-image';
 
 @Component({
   selector: 'app-product-dialog',
@@ -30,6 +31,10 @@ import { ConfirmDialog } from '../confirm-dialog';
     <h2 mat-dialog-title>{{ data.product ? 'Editar producto' : 'Nuevo producto' }}</h2>
     <mat-dialog-content>
       <div class="dlg-form">
+        <div class="dlg-preview">
+          <img [src]="img()" alt="Vista previa de la imagen del producto" />
+          <span>Imagen asignada automáticamente por categoría</span>
+        </div>
         <mat-form-field appearance="outline">
           <mat-label>SKU</mat-label>
           <input matInput [(ngModel)]="sku" placeholder="Ej. MAT-010" />
@@ -45,6 +50,10 @@ import { ConfirmDialog } from '../confirm-dialog';
               <mat-option [value]="c">{{ c }}</mat-option>
             }
           </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Proveedor</mat-label>
+          <input matInput [(ngModel)]="supplier" placeholder="Ej. Cementos La Habana" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Precio de venta ($)</mat-label>
@@ -74,6 +83,7 @@ export class ProductDialog {
   protected sku = '';
   protected name = '';
   protected category = '';
+  protected supplier = '';
   protected price: number | null = null;
   protected cost: number | null = null;
   protected minStock: number | null = 0;
@@ -84,10 +94,15 @@ export class ProductDialog {
       this.sku = p.sku;
       this.name = p.name;
       this.category = p.category;
+      this.supplier = p.supplier;
       this.price = p.price;
       this.cost = p.cost;
       this.minStock = p.minStock;
     }
+  }
+
+  protected img(): string {
+    return productImage(this.category);
   }
 
   protected get valid(): boolean {
@@ -95,6 +110,7 @@ export class ProductDialog {
       this.sku.trim().length > 0 &&
       this.name.trim().length > 0 &&
       !!this.category &&
+      this.supplier.trim().length > 0 &&
       (this.price ?? 0) > 0 &&
       (this.cost ?? 0) >= 0 &&
       (this.minStock ?? 0) >= 0
@@ -106,6 +122,7 @@ export class ProductDialog {
       sku: this.sku.trim(),
       name: this.name.trim(),
       category: this.category,
+      supplier: this.supplier.trim(),
       price: Number(this.price),
       cost: Number(this.cost),
       minStock: Number(this.minStock),
@@ -147,11 +164,12 @@ export class ProductDialog {
           <table class="tbl">
             <thead>
               <tr>
+                <th></th>
                 <th>SKU</th>
                 <th>Producto</th>
                 <th>Categoría</th>
+                <th>Proveedor</th>
                 <th class="num">Precio</th>
-                <th class="num">Coste</th>
                 <th class="num">Stock total</th>
                 @if (canEdit()) {
                   <th class="actions">Acciones</th>
@@ -161,11 +179,12 @@ export class ProductDialog {
             <tbody>
               @for (p of pageRows(); track p.id) {
                 <tr>
+                  <td><img [src]="img(p)" class="thumb" alt="" /></td>
                   <td class="sku">{{ p.sku }}</td>
                   <td>{{ p.name }}</td>
                   <td><span class="chip neutral">{{ p.category }}</span></td>
+                  <td>{{ p.supplier }}</td>
                   <td class="num">{{ p.price | currency: 'USD' }}</td>
-                  <td class="num">{{ p.cost | currency: 'USD' }}</td>
                   <td class="num" [class.low]="ds.totalQty(p.id) < p.minStock">{{ ds.totalQty(p.id) }}</td>
                   @if (canEdit()) {
                     <td class="actions">
@@ -179,7 +198,7 @@ export class ProductDialog {
                   }
                 </tr>
               } @empty {
-                <tr><td colspan="7"><p class="empty">Sin resultados para “{{ filter() }}”.</p></td></tr>
+                <tr><td colspan="8"><p class="empty">Sin resultados para “{{ filter() }}”.</p></td></tr>
               }
             </tbody>
           </table>
@@ -208,6 +227,10 @@ export class ProductsComponent {
   protected readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly sb = inject(MatSnackBar);
+
+  protected img(p: Pick<Product, 'category'>): string {
+    return productImageFor(p);
+  }
 
   protected readonly canEdit = computed(() => this.auth.can('productos:edit'));
 

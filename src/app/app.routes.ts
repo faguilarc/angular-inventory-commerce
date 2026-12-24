@@ -64,6 +64,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/warehouses.component').then(m => m.WarehousesComponent),
   },
   {
+    path: 'reportes',
+    title: 'Reportes · Gestión Comercial',
+    canActivate: [permissionGuard],
+    data: { permission: 'reportes:view' },
+    loadComponent: () => import('./pages/reports.component').then(m => m.ReportsComponent),
+  },
+  {
     path: 'usuarios',
     title: 'Usuarios · Gestión Comercial',
     canActivate: [permissionGuard],

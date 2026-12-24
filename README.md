@@ -2,14 +2,16 @@
 
 Admin demo built with **Angular 20** (standalone components + signals) and **Angular Material**:
 a **point-of-sale cash register**, multi-warehouse inventory with transfers, a sales cart that
-decrements stock, an order pipeline, and a **role-based access control** layer (login + 12
-permissions across 4 roles) — the public front-end companion of my ERP work (aiPreswin runs
+decrements stock, an order pipeline, a **role-based access control** layer (login + 13
+permissions across 4 roles), a **financial reports module** (Excel exports + sales analytics)
+and a **notification center** — the public front-end companion of my ERP work (aiPreswin runs
 Angular 18 + Angular Material in production).
 
 > 🔗 **Live demo:** <https://faguilarc.github.io/angular-inventory-commerce/>
 >
 > 📱 **Installable PWA:** open the demo on Android → *“Add to home screen”*. A service worker
-> caches the app shell, so it opens offline after the first visit.
+> caches the app shell **and the fonts are self-hosted**, so it opens fully offline after the
+> first visit.
 
 ## Demo accounts (roles & permissions)
 
@@ -25,32 +27,44 @@ by design — `AuthService` is the single seam to swap for a real backend with h
 
 ## Modules
 
-- **Punto de venta (POS)** — cashier UI built for speed: tap-to-add product tiles, instant
-  search by name/SKU, category chips, a live ticket panel, a cash keypad that types cents
-  (`1 2 5 0` → `$12.50`), automatic change calculation, payment methods (cash / transfer /
-  card) and a printable-style receipt dialog. A POS sale is stored as an order in `PAGADO`
-  status and decrements the selected warehouse's stock with a no-oversell guard.
-- **Ventas** — catalog + cart + checkout dialog; these orders start as `NUEVO`.
-- **Pedidos** — pipeline `NUEVO → PAGADO → ENVIADO → ENTREGADO`; changing the status is
-  permission-gated (`pedidos:status`).
-- **Inventario** — stock per warehouse plus `IN / OUT / TRANSFER` movements with business
-  rules (no negative stock, transfer requires two different warehouses) and full history.
-- **Productos / Almacenes** — CRUD with dialogs and delete confirmations; editing is hidden
-  for roles without `productos:edit` / `almacenes:edit` (read-only view for the warehouse keeper).
+- **Punto de venta (POS)** — cashier UI built for speed: tap-to-add product tiles **with
+  category artwork**, instant search by name/SKU, category chips, a live ticket panel, a cash
+  keypad that types cents (`1 2 5 0` → `$12.50`), automatic change calculation, payment methods
+  (cash / transfer / card) and a printable-style receipt dialog. A POS sale is stored as an
+  order in `PAGADO` status and decrements the selected warehouse's stock with a no-oversell guard.
+- **Ventas** — visual catalog (Square-style cards) + cart + checkout dialog; orders start as `NUEVO`.
+- **Pedidos** — pipeline `NUEVO → PAGADO → ENVIADO → ENTREGADO` (permission-gated) and a
+  **printable vale PDF per order** generated in the browser with jsPDF.
+- **Inventario** — stock per warehouse plus `IN / OUT / TRANSFER` movements with business rules
+  and full history (paginated).
+- **Productos** — CRUD with **supplier**, auto-assigned category artwork, stock alerts; editing
+  is hidden for roles without `productos:edit`.
+- **Almacenes** — CRUD with per-warehouse stats (products, units, value).
+- **Reportes (Básico / Plus)** —
+  - *Básico · financiero*: daily / monthly / quarterly KPI cards (revenue, COGS, gross margin,
+    order count, average ticket) + orders-of-period table and a **real `.xlsx` export**
+    (SheetJS) with Resumen / Pedidos / Detalle-productos sheets.
+  - *Plus · análisis de ventas*: top products by revenue and by units, **products with declining
+    sales** (current month vs. same span last month), a 6-month revenue trend chart (SVG) with
+    month-over-month growth, and its own Excel export.
 - **Usuarios & Roles** — user CRUD with activate/deactivate (and a "last active admin" lock),
-  plus a per-role permission matrix. The Administrador role is locked and always keeps all
-  permissions.
+  plus a per-role permission matrix (13 permissions). The Administrador role is locked.
+- **Notificaciones** — bell with unread badge: business events (stock-below-minimum alerts with
+  supplier hint, new orders, POS sales, order status changes) and system events (session start),
+  persisted in localStorage with dedupe and "mark all read".
 
 ## Architecture notes
 
 | Decision | Detail |
 |---|---|
 | Standalone components | No NgModules; every page is a standalone component |
-| Signals for state | `signal` + `computed` for cart, ticket, filters, KPIs, pagination slices |
-| Lazy routes | Every page is `loadComponent` — separate chunks per route |
+| Signals for state | `signal` + `computed` for cart, ticket, filters, KPIs, pagination, rankings |
+| Lazy routes | Every page is `loadComponent` — separate chunks per route (xlsx/jsPDF are dynamically imported inside the handlers) |
 | Route guards | `permissionGuard` reads `route.data.permission`; the menu filters itself by role |
 | Responsive | Tables scroll horizontally inside their block, dialogs cap at `95vw`, sidenav switches `side`/`over` via CDK breakpoints — verified at 375px |
-| Pagination | `MatPaginator` wired to signals, labels in Spanish (`paginator-intl.ts`) |
+| Pagination | `MatPaginator` wired to signals, labels in Spanish |
+| Product images | Generated SVG artwork per category (data URIs) — zero external requests, crisp on any screen |
+| Fonts | Roboto + Material Icons **self-hosted** (`src/fonts`), no Google Fonts CDN dependency |
 | Persistence | `localStorage` behind `DataService` — the single seam to swap for a REST API |
 
 ## Run it locally
@@ -60,8 +74,10 @@ npm install
 npm start          # http://localhost:4200  (login: admin / admin123)
 ```
 
-Demo data is seeded on first run. To reset: DevTools → Application → Local Storage → delete
-`gestion-comercial-demo-v2` and `gestion-comercial-session-v1`.
+Demo data is seeded on first run (products, three warehouses, stock, movements and ~4 months of
+historical orders so the reports and trends have something to analyze). To reset: DevTools →
+Application → Local Storage → delete `gestion-comercial-demo-v3`,
+`gestion-comercial-notificaciones-v1` and `gestion-comercial-session-v1`.
 
 ## PWA → APK path
 
