@@ -1,0 +1,153 @@
+{
+  "configVersion": 1,
+  "timestamp": 1798119911294,
+  "index": "/angular-inventory-commerce/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/angular-inventory-commerce/chunk-42AN5JX5.js",
+        "/angular-inventory-commerce/chunk-4WLRE2PH.js",
+        "/angular-inventory-commerce/chunk-5D5H4UXO.js",
+        "/angular-inventory-commerce/chunk-6OZFVNSD.js",
+        "/angular-inventory-commerce/chunk-72KYAY5F.js",
+        "/angular-inventory-commerce/chunk-7MFU6FKF.js",
+        "/angular-inventory-commerce/chunk-AROPZOZK.js",
+        "/angular-inventory-commerce/chunk-BCCYEON4.js",
+        "/angular-inventory-commerce/chunk-BH2RCNOE.js",
+        "/angular-inventory-commerce/chunk-BT2RKRYI.js",
+        "/angular-inventory-commerce/chunk-D3G3FHGJ.js",
+        "/angular-inventory-commerce/chunk-DH27BQIE.js",
+        "/angular-inventory-commerce/chunk-FK47E66Q.js",
+        "/angular-inventory-commerce/chunk-FK6H3RFT.js",
+        "/angular-inventory-commerce/chunk-FKTPEYJQ.js",
+        "/angular-inventory-commerce/chunk-GRBQYVOC.js",
+        "/angular-inventory-commerce/chunk-HHHS5ZAZ.js",
+        "/angular-inventory-commerce/chunk-HIOXROXY.js",
+        "/angular-inventory-commerce/chunk-IPTNRYY7.js",
+        "/angular-inventory-commerce/chunk-JQDPAD77.js",
+        "/angular-inventory-commerce/chunk-KUXPENJ6.js",
+        "/angular-inventory-commerce/chunk-LCHCR4IC.js",
+        "/angular-inventory-commerce/chunk-LUXS2XSZ.js",
+        "/angular-inventory-commerce/chunk-MFEHU3XY.js",
+        "/angular-inventory-commerce/chunk-MS4AQ6UA.js",
+        "/angular-inventory-commerce/chunk-O2GAJLZT.js",
+        "/angular-inventory-commerce/chunk-PVDG46DZ.js",
+        "/angular-inventory-commerce/chunk-SPF5PCYF.js",
+        "/angular-inventory-commerce/chunk-SYM6WKBZ.js",
+        "/angular-inventory-commerce/chunk-T77AH56E.js",
+        "/angular-inventory-commerce/chunk-UDRVF5EZ.js",
+        "/angular-inventory-commerce/chunk-US7TUDS7.js",
+        "/angular-inventory-commerce/chunk-V4IXCRRJ.js",
+        "/angular-inventory-commerce/chunk-VAMLH327.js",
+        "/angular-inventory-commerce/chunk-VPRGAFHW.js",
+        "/angular-inventory-commerce/chunk-XA4THPEZ.js",
+        "/angular-inventory-commerce/chunk-XMODWKD2.js",
+        "/angular-inventory-commerce/chunk-YEWF7E3R.js",
+        "/angular-inventory-commerce/favicon.ico",
+        "/angular-inventory-commerce/index.html",
+        "/angular-inventory-commerce/main-2FZ6YXDL.js",
+        "/angular-inventory-commerce/manifest.webmanifest",
+        "/angular-inventory-commerce/polyfills-5CFQRCPP.js",
+        "/angular-inventory-commerce/styles-FDNHERG5.css"
+      ],
+      "patterns": []
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "urls": [
+        "/angular-inventory-commerce/icons/icon-192.png",
+        "/angular-inventory-commerce/icons/icon-512.png",
+        "/angular-inventory-commerce/media/material-icons-LEZCGFVT.woff2",
+        "/angular-inventory-commerce/media/roboto-300-UTVOGLJS.woff2",
+        "/angular-inventory-commerce/media/roboto-400-6KEU5XHX.woff2",
+        "/angular-inventory-commerce/media/roboto-500-GFYP3GVJ.woff2",
+        "/angular-inventory-commerce/media/roboto-700-OGZL5OBM.woff2"
+      ],
+      "patterns": []
+    }
+  ],
+  "dataGroups": [],
+  "hashTable": {
+    "/angular-inventory-commerce/chunk-42AN5JX5.js": "feea6abb8a63f162980d99ec18c68d74bd723f7a",
+    "/angular-inventory-commerce/chunk-4WLRE2PH.js": "3625b8dbf45ef8c8921656e04c3b6e9ccae41b80",
+    "/angular-inventory-commerce/chunk-5D5H4UXO.js": "65cae1f9a4d6bb14c23b65daab1743a02e1c0a1e",
+    "/angular-inventory-commerce/chunk-6OZFVNSD.js": "9dade98da6be76dedc49e6d3bfd6ea94a59d9116",
+    "/angular-inventory-commerce/chunk-72KYAY5F.js": "557f3014bba8a4f2197125ce41a9008387921f39",
+    "/angular-inventory-commerce/chunk-7MFU6FKF.js": "080ae0e71dd0081fbf6650e7656677aa9778e13c",
+    "/angular-inventory-commerce/chunk-AROPZOZK.js": "07704170a6e5114efb362ab6886e8fc7d35a9d6d",
+    "/angular-inventory-commerce/chunk-BCCYEON4.js": "a700a7278815a220c4797c5c2350c1b2fcbda538",
+    "/angular-inventory-commerce/chunk-BH2RCNOE.js": "76634ad4bf8edd57f1574fff0cb39f9051efcdf7",
+    "/angular-inventory-commerce/chunk-BT2RKRYI.js": "8db8c641402886b43a4d261dd041363dfdee9c89",
+    "/angular-inventory-commerce/chunk-D3G3FHGJ.js": "f7301eb3c4681497a7d67e629cf00f8c5d745aab",
+    "/angular-inventory-commerce/chunk-DH27BQIE.js": "08def6af1768d278559b7cbc65e15911aef31dbe",
+    "/angular-inventory-commerce/chunk-FK47E66Q.js": "caeb3ffb1e4795c870920c3efd8ef04fe3a6cfd0",
+    "/angular-inventory-commerce/chunk-FK6H3RFT.js": "3c538698719f1cf34410542b8c702bc484e025ee",
+    "/angular-inventory-commerce/chunk-FKTPEYJQ.js": "ef119cf73e0f084b236958894e20e669e161b80b",
+    "/angular-inventory-commerce/chunk-GRBQYVOC.js": "a741fbc7d4281d2c04e36d8edca6ec829b160b0d",
+    "/angular-inventory-commerce/chunk-HHHS5ZAZ.js": "1021d959307e6b1f008af896381bad7f9226f1a2",
+    "/angular-inventory-commerce/chunk-HIOXROXY.js": "3c5113e6baf8d9c8aa71c9ff814eebad6fdbbdc2",
+    "/angular-inventory-commerce/chunk-IPTNRYY7.js": "af431d3f23aef0179394338437afa948ced8e6d6",
+    "/angular-inventory-commerce/chunk-JQDPAD77.js": "a198a9d166b3cd814cc5ab4f215024ac51fd1edb",
+    "/angular-inventory-commerce/chunk-KUXPENJ6.js": "f7b21e12a57fcdc563709b657b057cb2055e9b09",
+    "/angular-inventory-commerce/chunk-LCHCR4IC.js": "acbb8fd750c5ee353552ca75fe887d0980d6735e",
+    "/angular-inventory-commerce/chunk-LUXS2XSZ.js": "4c04c19b0a97136d6b7e96b6a4d93ef227f1369e",
+    "/angular-inventory-commerce/chunk-MFEHU3XY.js": "4a383f77381ee4c0d70be2c8c542ea3fbf23b89e",
+    "/angular-inventory-commerce/chunk-MS4AQ6UA.js": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "/angular-inventory-commerce/chunk-O2GAJLZT.js": "383ef905d979c1267034dd87a6956d22f8dad34a",
+    "/angular-inventory-commerce/chunk-PVDG46DZ.js": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "/angular-inventory-commerce/chunk-SPF5PCYF.js": "37c58b4746af444f47228638508314aee202437f",
+    "/angular-inventory-commerce/chunk-SYM6WKBZ.js": "ec34f11be3275675e43eba3a42f56acc75d46166",
+    "/angular-inventory-commerce/chunk-T77AH56E.js": "a2b6b40fd5a3437fb2d6e40661c245f78dc0202b",
+    "/angular-inventory-commerce/chunk-UDRVF5EZ.js": "d8bb7cdb561f1392050e9aac9369dff650e4a289",
+    "/angular-inventory-commerce/chunk-US7TUDS7.js": "80aca19cffe0c40533ea73ad2052bf47c13da044",
+    "/angular-inventory-commerce/chunk-V4IXCRRJ.js": "4184e7c415444aea3feee7db09d122e8afed8888",
+    "/angular-inventory-commerce/chunk-VAMLH327.js": "35ac732c3835f84cb0d2d44de7ac0e94e97e24e0",
+    "/angular-inventory-commerce/chunk-VPRGAFHW.js": "26612db7dc29c6bab2f32b91c489cd73975c5a2f",
+    "/angular-inventory-commerce/chunk-XA4THPEZ.js": "8077ca85114260fd26186503f1e27d97926a257c",
+    "/angular-inventory-commerce/chunk-XMODWKD2.js": "3a857cd4c21d54ccd8f2d4b6577b86d3c857df8c",
+    "/angular-inventory-commerce/chunk-YEWF7E3R.js": "ca648d235eea089e1edd83f21682a196df802b18",
+    "/angular-inventory-commerce/favicon.ico": "9c39f434fe1261f68c5e3eefdf734630d99c5670",
+    "/angular-inventory-commerce/icons/icon-192.png": "129516633dcd1ab156a424c0303d760ec81b412a",
+    "/angular-inventory-commerce/icons/icon-512.png": "439bfdb98c0e95b5a4fe79ca939c01255ed94b32",
+    "/angular-inventory-commerce/index.html": "57d298abe63341c240c0c6c92a8f447e634a8735",
+    "/angular-inventory-commerce/main-2FZ6YXDL.js": "073e7ff0ff3c074497a1e3fb7b6f5da6c43859b5",
+    "/angular-inventory-commerce/manifest.webmanifest": "edd1ad39bb73f57b0b325d5b4e73085ee1504691",
+    "/angular-inventory-commerce/media/material-icons-LEZCGFVT.woff2": "0bc0c675480d94ec7e8609dda6227f88c5d08d2c",
+    "/angular-inventory-commerce/media/roboto-300-UTVOGLJS.woff2": "e57e59c5780995ff2937ab2b511a769212974a87",
+    "/angular-inventory-commerce/media/roboto-400-6KEU5XHX.woff2": "7ca9c5967f3bb8bffeab24b639b49c1e7d03fa52",
+    "/angular-inventory-commerce/media/roboto-500-GFYP3GVJ.woff2": "23cef6993ddb2b2979e8e7647fc3763694e2ba7d",
+    "/angular-inventory-commerce/media/roboto-700-OGZL5OBM.woff2": "acdef5603c2387b0e5bffd744b679a24a8bc1968",
+    "/angular-inventory-commerce/polyfills-5CFQRCPP.js": "f2241e9a25858f895ce299d15f6f22e849e2fd72",
+    "/angular-inventory-commerce/styles-FDNHERG5.css": "4c820d76a301586cdfbed651cb799c605f06a0ef"
+  },
+  "navigationUrls": [
+    {
+      "positive": true,
+      "regex": "^\\/.*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*\\.[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*$"
+    },
+    {
+      "positive": false,
+      "regex": "^\\/(?:.+\\/)?[^/]*__[^/]*\\/.*$"
+    }
+  ],
+  "navigationRequestStrategy": "performance"
+}
